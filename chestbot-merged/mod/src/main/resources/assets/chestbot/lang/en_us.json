@@ -1,0 +1,10 @@
+{
+  "key.chestbot.toggle": "Toggle ChestBot",
+  "key.chestbot.menu": "ChestBot settings",
+  "key.chestbot.aura": "Toggle KillAura",
+  "key.chestbot.swap": "Swap totem / head",
+  "key.chestbot.freecam": "Freecam",
+  "key.chestbot.zoom": "Zoom",
+  "key.chestbot.pearl": "Throw ender pearl",
+  "category.chestbot": "ChestBot"
+}
