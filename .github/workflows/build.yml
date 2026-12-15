@@ -1,0 +1,55 @@
+name: Build ChestBot Launcher
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find project folders
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Name | Where-Object { $_ -notlike '.git\*' } | Select-Object -First 60
+          $gradle = Get-ChildItem -Recurse -Filter build.gradle | Select-Object -First 1
+          $py = Get-ChildItem -Recurse -Filter launcher.py | Select-Object -First 1
+          if (-not $gradle) { throw "build.gradle not found in repository" }
+          if (-not $py) { throw "launcher.py not found in repository" }
+          "MOD_DIR=$($gradle.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "LAUNCHER_DIR=$($py.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
+      - name: Build mod
+        working-directory: ${{ env.MOD_DIR }}
+        run: gradle build
+
+      - name: Embed mod into launcher
+        shell: pwsh
+        run: Copy-Item "$env:MOD_DIR\build\libs\chestbot-1.0.0.jar" "$env:LAUNCHER_DIR\chestbot.jar"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build exe
+        working-directory: ${{ env.LAUNCHER_DIR }}
+        run: |
+          pip install -r requirements.txt
+          pyinstaller --onefile --windowed --name ChestBotLauncher --add-data "chestbot.jar;." launcher.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChestBotLauncher
+          path: ${{ env.LAUNCHER_DIR }}/dist/ChestBotLauncher.exe
